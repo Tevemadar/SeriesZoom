@@ -79,6 +79,18 @@
         <script src="https://cdn.jsdelivr.net/gh/Tevemadar/pyrajs-core/zoomer.min.js"></script>
         <script src="https://cdn.jsdelivr.net/gh/Tevemadar/NetUnzip/inflater.min.js"></script>
         <script src="https://cdn.jsdelivr.net/gh/Tevemadar/NetUnzip/netunzip.min.js"></script>
+<!--        <script>
+            async function cacBuffer(cid,uid,call) {
+                debugger;
+//                const cache=await caches.open(cid);
+//                const cached=await cache.match(uid);
+//                if(cached)
+//                    return cached.arrayBuffer();
+                const data=await call();
+//                cache.put(uid,new Response(data));
+                return data;
+            }
+        </script>-->
         <script>
             const params = new URLSearchParams(location.search);
             const overlay = (s => {
@@ -218,7 +230,9 @@
                                 tile.crossOrigin = "anonymous";
                                 tile.src = `${base}${maxlevel - level}/${x}_${y}.${format}`;
                             } else {
+                                
                                 const data = await dzip.get(dzip.entries.get(`${name}_files/${maxlevel - level}/${x}_${y}.${format}`));
+//                                const data = cacBuffer("tiles",`${bucket}/${prefix}/${name}/${level}/${x}/${y}/${format}`,()=>dzip.get(dzip.entries.get(`${name}_files/${maxlevel - level}/${x}_${y}.${format}`)));
                                 const url = URL.createObjectURL(new Blob([data], {type: `image/${format}`}));
                                 tile.onerror = () => {
                                     URL.revokeObjectURL(url);
@@ -264,7 +278,16 @@
                             };
                             img.src = `${base}8/0_0.${format}`;
                         } else {
-                            const data = await dzip.get(dzip.entries.get(`${name}_files/8/0_0.${format}`));
+                            const iconcache=await caches.open("icons");
+                            const key=`${bucket}/${prefix}/${name}`;
+                            const cached=await iconcache.match(key);
+                            let data;
+                            if(cached)
+                                data=await cached.arrayBuffer();
+                            else {
+                                data = await dzip.get(dzip.entries.get(`${name}_files/8/0_0.${format}`));
+                                iconcache.put(key,new Response(data));
+                            }
                             const url = URL.createObjectURL(new Blob([data], {type: `image/${format}`}));
                             img.onload = () => {
                                 URL.revokeObjectURL(url);
@@ -379,6 +402,12 @@
 //                ctx.lineTo(w, 0);
 //                ctx.stroke();
 //            }
+
+//            const oldfetch=fetch;
+//            fetch=(resource,options)=>{
+//                console.log(resource,options);
+//                return oldfetch(resource,options);
+//            };
         </script>
     </head>
     <body onload="start()">
